@@ -34,7 +34,15 @@ class StudentProxyController extends Controller
                 ->withoutVerifying()
                 ->post($this->baseUrl . '/login', $payload);
 
-            return response()->json($response->json(), $response->status());
+            $contentType = $response->header('Content-Type') ?? '';
+            if (str_contains($contentType, 'application/json') || $response->json() !== null) {
+                return response()->json($response->json(), $response->status());
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Server API SmartSchool mengembalikan response non-JSON (HTML/Error Page: Status ' . $response->status() . ').'
+            ], $response->status() >= 400 ? $response->status() : 500);
         } catch (\Exception $e) {
             Log::error('Proxy Login Error: ' . $e->getMessage());
             return response()->json([

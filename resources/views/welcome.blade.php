@@ -723,7 +723,14 @@
                             body: JSON.stringify(this.loginForm)
                         });
 
-                        const data = await res.json();
+                        let data;
+                        const text = await res.text();
+                        try {
+                            data = JSON.parse(text);
+                        } catch (e) {
+                            throw new Error('Server mengembalikan respon non-JSON / HTML error. (Status: ' + res.status + ')');
+                        }
+
                         if (res.ok && data.token) {
                             this.token = data.token;
                             localStorage.setItem('ssv3_student_token', data.token);
@@ -734,7 +741,7 @@
                             this.showToast(data.message || 'Login gagal. Periksa kembali NIS/Password Anda.', 'error');
                         }
                     } catch (err) {
-                        this.showToast('Gagal terhubung ke server API: ' + err.message, 'error');
+                        this.showToast(err.message || 'Gagal terhubung ke server API.', 'error');
                     } finally {
                         this.loading = false;
                     }
