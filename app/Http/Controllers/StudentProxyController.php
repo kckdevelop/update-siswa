@@ -21,28 +21,62 @@ class StudentProxyController extends Controller
      */
     public function login(Request $request)
     {
-        $payload = $request->only(['role', 'id', 'username', 'password']);
-        if (!isset($payload['role'])) {
-            $payload['role'] = 'siswa';
-        }
-        if (!isset($payload['id']) && isset($payload['username'])) {
-            $payload['id'] = $payload['username'];
-        }
+        $role = $request->input('role', 'siswa');
+        $id = $request->input('id') ?? $request->input('username');
+        $password = $request->input('password', '');
+
+        // 1. Coba endpoint /mobile/login (API utama mobile/siswa)
+        $mobilePayload = [
+            'role' => $role,
+            'id' => $id,
+            'password' => $password,
+        ];
 
         try {
             $response = Http::acceptJson()
                 ->withoutVerifying()
-                ->post($this->baseUrl . '/login', $payload);
+                ->post($this->baseUrl . '/mobile/login', $mobilePayload);
 
-            $contentType = $response->header('Content-Type') ?? '';
-            if (str_contains($contentType, 'application/json') || $response->json() !== null) {
-                return response()->json($response->json(), $response->status());
+            if ($response->successful() && isset($response->json()['token'])) {
+                return response()->json($response->json(), 200);
+            }
+
+            // Jika mobile login melempar respon JSON khusus
+            if ($response->json() !== null && isset($response->json()['message'])) {
+                $mobileData = $response->json();
+                // Jika errornya bukan karena format payload (misal password salah)
+                if (!isset($mobileData['errors'])) {
+                    return response()->json($mobileData, $response->status());
+                }
+            }
+
+            // 2. Fallback ke /auth/login (Web/Unified login)
+            $authPayload = [
+                'username' => $id,
+                'password' => $password,
+            ];
+            $responseAuth = Http::acceptJson()
+                ->withoutVerifying()
+                ->post($this->baseUrl . '/auth/login', $authPayload);
+
+            if ($responseAuth->json() !== null) {
+                return response()->json($responseAuth->json(), $responseAuth->status());
+            }
+
+            // 3. Fallback ke /login
+            $responseUnified = Http::acceptJson()
+                ->withoutVerifying()
+                ->post($this->baseUrl . '/login', $mobilePayload);
+
+            if ($responseUnified->json() !== null) {
+                return response()->json($responseUnified->json(), $responseUnified->status());
             }
 
             return response()->json([
                 'success' => false,
-                'message' => 'Server API SmartSchool mengembalikan response non-JSON (HTML/Error Page: Status ' . $response->status() . ').'
-            ], $response->status() >= 400 ? $response->status() : 500);
+                'message' => 'Server API mengembalikan respon non-JSON (Status: ' . $response->status() . ').'
+            ], 500);
+
         } catch (\Exception $e) {
             Log::error('Proxy Login Error: ' . $e->getMessage());
             return response()->json([
