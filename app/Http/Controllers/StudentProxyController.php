@@ -17,7 +17,7 @@ class StudentProxyController extends Controller
 
     /**
      * Proxy Login Request
-     * Sesuai Postman Collection: POST /api/login dengan payload JSON {"role": "siswa", "id": "...", "password": "..."}
+     * Mengirim langsung ke Target API /api/login sesuai Postman Collection
      */
     public function login(Request $request)
     {
@@ -32,7 +32,6 @@ class StudentProxyController extends Controller
         ];
 
         try {
-            // Utama: POST /api/login (sesuai Postman collection)
             $response = Http::withHeaders([
                 'Accept' => 'application/json',
                 'Content-Type' => 'application/json',
@@ -40,25 +39,14 @@ class StudentProxyController extends Controller
             ->withoutVerifying()
             ->post($this->baseUrl . '/login', $payload);
 
-            if ($response->json() !== null) {
-                return response()->json($response->json(), $response->status());
-            }
-
-            // Fallback: POST /api/mobile/login jika /login merespon non-JSON
-            $responseMobile = Http::withHeaders([
-                'Accept' => 'application/json',
-                'Content-Type' => 'application/json',
-            ])
-            ->withoutVerifying()
-            ->post($this->baseUrl . '/mobile/login', $payload);
-
-            if ($responseMobile->json() !== null) {
-                return response()->json($responseMobile->json(), $responseMobile->status());
+            $data = $response->json();
+            if ($data !== null) {
+                return response()->json($data, $response->status());
             }
 
             return response()->json([
                 'success' => false,
-                'message' => 'Server API mengembalikan respon non-JSON (Status: ' . $response->status() . ').'
+                'message' => 'Server API SmartSchool mengembalikan respon non-JSON (Status: ' . $response->status() . ').'
             ], $response->status() >= 400 ? $response->status() : 500);
 
         } catch (\Exception $e) {
@@ -83,13 +71,14 @@ class StudentProxyController extends Controller
         try {
             $response = Http::withHeaders([
                 'Accept' => 'application/json',
-                'Authorization' => 'Bearer ' + $token,
+                'Authorization' => 'Bearer ' . $token,
             ])
             ->withoutVerifying()
             ->get($this->baseUrl . '/mobile/siswa/profil');
 
-            if ($response->json() !== null) {
-                return response()->json($response->json(), $response->status());
+            $data = $response->json();
+            if ($data !== null) {
+                return response()->json($data, $response->status());
             }
 
             return response()->json(['success' => false, 'message' => 'Gagal membaca profil dari API.'], 500);
@@ -120,8 +109,9 @@ class StudentProxyController extends Controller
             ->withoutVerifying()
             ->post($this->baseUrl . '/mobile/siswa/profil', $request->all());
 
-            if ($response->json() !== null) {
-                return response()->json($response->json(), $response->status());
+            $data = $response->json();
+            if ($data !== null) {
+                return response()->json($data, $response->status());
             }
 
             return response()->json(['success' => false, 'message' => 'Gagal menyimpan profil ke API.'], 500);
@@ -158,8 +148,9 @@ class StudentProxyController extends Controller
             ->attach('foto', file_get_contents($file->getRealPath()), $file->getClientOriginalName())
             ->post($this->baseUrl . '/mobile/siswa/foto');
 
-            if ($response->json() !== null) {
-                return response()->json($response->json(), $response->status());
+            $data = $response->json();
+            if ($data !== null) {
+                return response()->json($data, $response->status());
             }
 
             return response()->json(['success' => false, 'message' => 'Gagal mengunggah foto ke API.'], 500);
