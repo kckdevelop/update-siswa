@@ -8,7 +8,13 @@ use Illuminate\Support\Facades\Log;
 
 class StudentProxyController extends Controller
 {
-    private string $baseUrl = 'https://smartschoolv3-rev1-4grcx8.siswamusaba.my.id/api';
+    private string $baseUrl;
+
+    public function __construct()
+    {
+        $this->baseUrl = rtrim(env('SMARTSCHOOL_API_URL', 'https://smartschoolv3-rev1-4grcx8.siswamusaba.my.id'), '/') . '/api';
+    }
+
 
     /**
      * Proxy Login Request
