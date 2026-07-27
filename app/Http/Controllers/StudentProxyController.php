@@ -15,67 +15,51 @@ class StudentProxyController extends Controller
         $this->baseUrl = rtrim(env('SMARTSCHOOL_API_URL', 'https://smartschoolv3-rev1-4grcx8.siswamusaba.my.id'), '/') . '/api';
     }
 
-
     /**
      * Proxy Login Request
+     * Sesuai Postman Collection: POST /api/login dengan payload JSON {"role": "siswa", "id": "...", "password": "..."}
      */
     public function login(Request $request)
     {
         $role = $request->input('role', 'siswa');
-        $id = $request->input('id') ?? $request->input('username');
-        $password = $request->input('password', '');
+        $id = (string) ($request->input('id') ?? $request->input('username'));
+        $password = (string) $request->input('password', '');
 
-        // 1. Coba endpoint /mobile/login (API utama mobile/siswa)
-        $mobilePayload = [
+        $payload = [
             'role' => $role,
             'id' => $id,
             'password' => $password,
         ];
 
         try {
-            $response = Http::acceptJson()
-                ->withoutVerifying()
-                ->post($this->baseUrl . '/mobile/login', $mobilePayload);
+            // Utama: POST /api/login (sesuai Postman collection)
+            $response = Http::withHeaders([
+                'Accept' => 'application/json',
+                'Content-Type' => 'application/json',
+            ])
+            ->withoutVerifying()
+            ->post($this->baseUrl . '/login', $payload);
 
-            if ($response->successful() && isset($response->json()['token'])) {
-                return response()->json($response->json(), 200);
+            if ($response->json() !== null) {
+                return response()->json($response->json(), $response->status());
             }
 
-            // Jika mobile login melempar respon JSON khusus
-            if ($response->json() !== null && isset($response->json()['message'])) {
-                $mobileData = $response->json();
-                // Jika errornya bukan karena format payload (misal password salah)
-                if (!isset($mobileData['errors'])) {
-                    return response()->json($mobileData, $response->status());
-                }
-            }
+            // Fallback: POST /api/mobile/login jika /login merespon non-JSON
+            $responseMobile = Http::withHeaders([
+                'Accept' => 'application/json',
+                'Content-Type' => 'application/json',
+            ])
+            ->withoutVerifying()
+            ->post($this->baseUrl . '/mobile/login', $payload);
 
-            // 2. Fallback ke /auth/login (Web/Unified login)
-            $authPayload = [
-                'username' => $id,
-                'password' => $password,
-            ];
-            $responseAuth = Http::acceptJson()
-                ->withoutVerifying()
-                ->post($this->baseUrl . '/auth/login', $authPayload);
-
-            if ($responseAuth->json() !== null) {
-                return response()->json($responseAuth->json(), $responseAuth->status());
-            }
-
-            // 3. Fallback ke /login
-            $responseUnified = Http::acceptJson()
-                ->withoutVerifying()
-                ->post($this->baseUrl . '/login', $mobilePayload);
-
-            if ($responseUnified->json() !== null) {
-                return response()->json($responseUnified->json(), $responseUnified->status());
+            if ($responseMobile->json() !== null) {
+                return response()->json($responseMobile->json(), $responseMobile->status());
             }
 
             return response()->json([
                 'success' => false,
                 'message' => 'Server API mengembalikan respon non-JSON (Status: ' . $response->status() . ').'
-            ], 500);
+            ], $response->status() >= 400 ? $response->status() : 500);
 
         } catch (\Exception $e) {
             Log::error('Proxy Login Error: ' . $e->getMessage());
@@ -97,12 +81,18 @@ class StudentProxyController extends Controller
         }
 
         try {
-            $response = Http::acceptJson()
-                ->withToken($token)
-                ->withoutVerifying()
-                ->get($this->baseUrl . '/mobile/siswa/profil');
+            $response = Http::withHeaders([
+                'Accept' => 'application/json',
+                'Authorization' => 'Bearer ' + $token,
+            ])
+            ->withoutVerifying()
+            ->get($this->baseUrl . '/mobile/siswa/profil');
 
-            return response()->json($response->json(), $response->status());
+            if ($response->json() !== null) {
+                return response()->json($response->json(), $response->status());
+            }
+
+            return response()->json(['success' => false, 'message' => 'Gagal membaca profil dari API.'], 500);
         } catch (\Exception $e) {
             Log::error('Proxy Get Profile Error: ' . $e->getMessage());
             return response()->json([
@@ -123,12 +113,18 @@ class StudentProxyController extends Controller
         }
 
         try {
-            $response = Http::acceptJson()
-                ->withToken($token)
-                ->withoutVerifying()
-                ->post($this->baseUrl . '/mobile/siswa/profil', $request->all());
+            $response = Http::withHeaders([
+                'Accept' => 'application/json',
+                'Authorization' => 'Bearer ' . $token,
+            ])
+            ->withoutVerifying()
+            ->post($this->baseUrl . '/mobile/siswa/profil', $request->all());
 
-            return response()->json($response->json(), $response->status());
+            if ($response->json() !== null) {
+                return response()->json($response->json(), $response->status());
+            }
+
+            return response()->json(['success' => false, 'message' => 'Gagal menyimpan profil ke API.'], 500);
         } catch (\Exception $e) {
             Log::error('Proxy Update Profile Error: ' . $e->getMessage());
             return response()->json([
@@ -149,23 +145,29 @@ class StudentProxyController extends Controller
         }
 
         if (!$request->hasFile('foto')) {
-            return response()->json(['success' => false, 'message' => 'File foto wajib diunggah.'], 422);
+            return response()->json(['success' => false, 'message' => 'File foto tidak ditemukan.'], 422);
         }
 
         try {
             $file = $request->file('foto');
-            $response = Http::acceptJson()
-                ->withToken($token)
-                ->withoutVerifying()
-                ->attach('foto', file_get_contents($file->getRealPath()), $file->getClientOriginalName())
-                ->post($this->baseUrl . '/mobile/siswa/foto');
+            $response = Http::withHeaders([
+                'Accept' => 'application/json',
+                'Authorization' => 'Bearer ' . $token,
+            ])
+            ->withoutVerifying()
+            ->attach('foto', file_get_contents($file->getRealPath()), $file->getClientOriginalName())
+            ->post($this->baseUrl . '/mobile/siswa/foto');
 
-            return response()->json($response->json(), $response->status());
+            if ($response->json() !== null) {
+                return response()->json($response->json(), $response->status());
+            }
+
+            return response()->json(['success' => false, 'message' => 'Gagal mengunggah foto ke API.'], 500);
         } catch (\Exception $e) {
             Log::error('Proxy Upload Photo Error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengunggah foto profil: ' . $e->getMessage()
+                'message' => 'Gagal mengunggah foto: ' . $e->getMessage()
             ], 500);
         }
     }

@@ -1,0 +1,44 @@
+{
+  "info": {
+    "_postman_id": "04353114-8192-45be-be51-45b551aa1c33",
+    "name": "Smartschool",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "44039711",
+    "_collection_link": "https://go.postman.co/collection/44039711-04353114-8192-45be-be51-45b551aa1c33?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "login siswa",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x",
+            "value": "25|BALjM5tfuy2CkaFIiwyerOeQXeaSf814t94NFFWG28530c6c",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \r\n    \"role\": \"siswa\",\r\n    \"id\":\"15382\",\r\n    \"password\": \"15382\"\r\n\r\n\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{URL}}/api/login",
+          "host": [
+            "{{URL}}"
+          ],
+          "path": [
+            "api",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
