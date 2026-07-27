@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Str;
-use Pdo\Mysql;
 
 return [
 
@@ -17,6 +16,7 @@ return [
     |
     */
 
+    // Aplikasi full API - tidak ada database lokal
     'default' => env('DB_CONNECTION', 'sqlite'),
 
     /*
