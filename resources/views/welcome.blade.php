@@ -162,15 +162,6 @@
                         </div>
                     </div>
 
-                    <!-- API Base URL Info -->
-                    <div class="p-3 rounded-xl bg-slate-100/80 border border-slate-200 text-[11px] text-slate-600 flex items-center justify-between shadow-inner">
-                        <span class="flex items-center gap-1.5 font-medium">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            API Target:
-                        </span>
-                        <span class="font-mono text-slate-800 font-semibold truncate max-w-[200px]" title="https://smartschoolv3-rev1-4grcx8.siswamusaba.my.id">smartschoolv3-rev1...</span>
-                    </div>
-
                     <button type="submit" :disabled="loading"
                             class="w-full py-3.5 px-4 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-bold rounded-xl text-sm shadow-lg shadow-brand-600/30 focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition duration-200 flex items-center justify-center gap-2">
                         <template x-if="loading">
