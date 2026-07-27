@@ -635,6 +635,10 @@
 
     <!-- Alpine App Logic -->
     <script>
+        // ─── Konfigurasi API SmartSchool v3 ────────────────────────────────────────
+        // CORS sudah Allow-Origin: * sehingga dapat dipanggil langsung dari browser
+        const SMARTSCHOOL_API = 'https://smartschoolv3-rev1-4grcx8.siswamusaba.my.id/api';
+
         function studentApp() {
             return {
                 isLoggedIn: false,
@@ -713,14 +717,18 @@
                 async handleLogin() {
                     this.loading = true;
                     try {
-                        const res = await fetch('/api-proxy/login', {
+                        // Panggil langsung ke SmartSchool API (CORS sudah Allow-Origin: *)
+                        const res = await fetch(SMARTSCHOOL_API + '/login', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+                                'Accept': 'application/json'
                             },
-                            body: JSON.stringify(this.loginForm)
+                            body: JSON.stringify({
+                                role: this.loginForm.role,
+                                id: this.loginForm.id,
+                                password: this.loginForm.password
+                            })
                         });
 
                         let data;
@@ -728,14 +736,14 @@
                         try {
                             data = JSON.parse(text);
                         } catch (e) {
-                            throw new Error('Server mengembalikan respon non-JSON / HTML error. (Status: ' + res.status + ')');
+                            throw new Error('Server API tidak merespon dengan JSON. (Status: ' + res.status + ')');
                         }
 
-                        if (res.ok && data.token) {
+                        if (data.success && data.token) {
                             this.token = data.token;
                             localStorage.setItem('ssv3_student_token', data.token);
                             this.isLoggedIn = true;
-                            this.showToast(data.message || 'Login berhasil!', 'success');
+                            this.showToast('Login berhasil! Selamat datang, ' + (data.user?.nama || ''), 'success');
                             await this.fetchStudentProfile();
                         } else {
                             this.showToast(data.message || 'Login gagal. Periksa kembali NIS/Password Anda.', 'error');
@@ -751,7 +759,7 @@
                     if (!this.token) return;
                     this.loading = true;
                     try {
-                        const res = await fetch('/api-proxy/siswa/profil', {
+                        const res = await fetch(SMARTSCHOOL_API + '/mobile/siswa/profil', {
                             method: 'GET',
                             headers: {
                                 'Authorization': 'Bearer ' + this.token,
@@ -811,13 +819,12 @@
                     if (!this.token) return;
                     this.loading = true;
                     try {
-                        const res = await fetch('/api-proxy/siswa/profil', {
+                        const res = await fetch(SMARTSCHOOL_API + '/mobile/siswa/profil', {
                             method: 'POST',
                             headers: {
                                 'Authorization': 'Bearer ' + this.token,
                                 'Content-Type': 'application/json',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+                                'Accept': 'application/json'
                             },
                             body: JSON.stringify(this.studentData)
                         });
@@ -850,12 +857,11 @@
                     formData.append('foto', this.photoFile);
 
                     try {
-                        const res = await fetch('/api-proxy/siswa/foto', {
+                        const res = await fetch(SMARTSCHOOL_API + '/mobile/siswa/foto', {
                             method: 'POST',
                             headers: {
                                 'Authorization': 'Bearer ' + this.token,
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+                                'Accept': 'application/json'
                             },
                             body: formData
                         });
