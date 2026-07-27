@@ -1,3 +1,4 @@
+<!-- SmartSchool Update Siswa v2.0 | Build: 2026-07-27 Direct-API -->
 <!DOCTYPE html>
 <html lang="id" class="h-full bg-slate-50 font-sans text-slate-800">
 <head>
