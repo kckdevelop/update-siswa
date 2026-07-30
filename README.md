@@ -7,7 +7,7 @@ Aplikasi web Laravel untuk pembaruan data mandiri siswa, **sepenuhnya berbasis R
 - **Alpine.js** (Frontend reaktif)
 - **Session Driver**: File (tidak perlu database)
 - **Cache Driver**: File (tidak perlu database)
-- **API Target**: `https://smartschoolv3-rev1-4grcx8.siswamusaba.my.id`
+- **API Target**: `https://smartschoolv3-rev4-s1um9n.siswamusaba.my.id`
 
 ## Fitur
 - Login siswa via API SmartSchool v3

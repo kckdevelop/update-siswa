@@ -36,7 +36,7 @@ return [
     ],
 
     'smartschool' => [
-        'api_url' => env('SMARTSCHOOL_API_URL', 'https://smartschoolv3-rev1-4grcx8.siswamusaba.my.id'),
+        'api_url' => env('SMARTSCHOOL_API_URL', 'https://smartschoolv3-rev4-s1um9n.siswamusaba.my.id'),
     ],
 
 ];

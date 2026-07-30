@@ -12,7 +12,7 @@ class StudentProxyController extends Controller
 
     public function __construct()
     {
-        $apiUrl = config('services.smartschool.api_url') ?: 'https://smartschoolv3-rev1-4grcx8.siswamusaba.my.id';
+        $apiUrl = config('services.smartschool.api_url') ?: 'https://smartschoolv3-rev4-s1um9n.siswamusaba.my.id';
         $this->baseUrl = rtrim($apiUrl, '/') . '/api';
     }
 

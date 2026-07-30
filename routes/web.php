@@ -10,7 +10,7 @@ Route::get('/', function () {
 
 // Debug route - cek versi deployment dan koneksi ke SmartSchool API
 Route::get('/debug-info', function () {
-    $apiUrl = 'https://smartschoolv3-rev1-4grcx8.siswamusaba.my.id/api';
+    $apiUrl = rtrim(config('services.smartschool.api_url', 'https://smartschoolv3-rev4-s1um9n.siswamusaba.my.id'), '/') . '/api';
     $canConnect = false;
     $apiStatus  = 'unknown';
 
